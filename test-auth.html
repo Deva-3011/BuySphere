@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuySphere Auth Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .tagline {
+            color: #666;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .test-section h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #495057;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        pre {
+            background: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛍 BuySphere Auth Test</h1>
+        <p class="tagline">"Never Lose What You Love."</p>
+        
+        <div class="test-section">
+            <h2>Test Registration</h2>
+            <button onclick="testRegister()">Run Registration Test</button>
+            <div id="register-result" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Test Login</h2>
+            <button onclick="testLogin()">Run Login Test</button>
+            <div id="login-result" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Test Full Flow</h2>
+            <button onclick="testFullFlow()">Run Complete Test</button>
+            <div id="full-result" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        const testEmail = `test${Date.now()}@example.com`;
+        const testPassword = 'test123456';
+
+        function showResult(elementId, success, message, data = null) {
+            const el = document.getElementById(elementId);
+            el.className = `result show ${success ? 'success' : 'error'}`;
+            let html = `<div class="status">${success ? '✅ SUCCESS' : '❌ FAILED'}</div>`;
+            html += `<div>${message}</div>`;
+            if (data) {
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            el.innerHTML = html;
+        }
+
+        async function testRegister() {
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'Test User',
+                        email: testEmail,
+                        password: testPassword
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult('register-result', true, 
+                        `Registration successful! User ID: ${data.data.userId}`, 
+                        { userId: data.data.userId, name: data.data.name, email: data.data.email }
+                    );
+                } else {
+                    showResult('register-result', false, data.message, data);
+                }
+            } catch (error) {
+                showResult('register-result', false, `Error: ${error.message}`);
+            }
+        }
+
+        async function testLogin() {
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: testEmail,
+                        password: testPassword
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult('login-result', true, 
+                        `Login successful! Welcome ${data.data.name}`, 
+                        { name: data.data.name, email: data.data.email }
+                    );
+                } else {
+                    showResult('login-result', false, data.message, data);
+                }
+            } catch (error) {
+                showResult('login-result', false, `Error: ${error.message}`);
+            }
+        }
+
+        async function testFullFlow() {
+            const email = `test${Date.now()}@example.com`;
+            let results = [];
+            
+            try {
+                // Test 1: Register
+                const regResponse = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'Full Test User',
+                        email: email,
+                        password: testPassword
+                    })
+                });
+                const regData = await regResponse.json();
+                results.push(`1. Register: ${regData.success ? '✅' : '❌'}`);
+                
+                if (!regData.success) {
+                    showResult('full-result', false, 'Registration failed', results);
+                    return;
+                }
+                
+                // Test 2: Login
+                const loginResponse = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: email,
+                        password: testPassword
+                    })
+                });
+                const loginData = await loginResponse.json();
+                results.push(`2. Login: ${loginData.success ? '✅' : '❌'}`);
+                
+                // Test 3: Wrong Password
+                const wrongResponse = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: email,
+                        password: 'wrongpassword'
+                    })
+                });
+                const wrongData = await wrongResponse.json();
+                results.push(`3. Wrong Password: ${!wrongData.success ? '✅' : '❌'}`);
+                
+                showResult('full-result', true, 'All tests completed!', results);
+                
+            } catch (error) {
+                showResult('full-result', false, `Error: ${error.message}`, results);
+            }
+        }
+    </script>
+</body>
+</html>
